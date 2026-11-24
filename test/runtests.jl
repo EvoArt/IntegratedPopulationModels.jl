@@ -221,7 +221,7 @@ if get(ENV, "IPM_MCMC_TESTS", "false") == "true"
         sim = simulate(StableRNG(11); M=80, T=15, n=600)
         fit = territory_survival(sim.y, sim.z; territory=sim.terr, sites=sim.sites,
                                  survival=@formula(S ~ x), draws=500, warmup=500, chains=2, rng=StableRNG(12))
-        tab = coeftable(fit)
+        tab = coeftable(fit; level=0.99)   # 5 checks at 99%: ~5% chance of a false failure
         row(n) = tab[tab.parameter .== n, :][1, :]
         for (n, v) in (("β: (Intercept)", 1.2), ("β: x", 0.6), ("κ", 1.0), ("survival, age 0", 0.35),
                        ("detection, breeders", 0.7))
@@ -242,7 +242,7 @@ if get(ENV, "IPM_MCMC_TESTS", "false") == "true"
         # the Gibbs version with latent recruitment territories agrees
         gfit = territory_survival(sim.y, sim.z; territory=sim.terr, sites=sim.sites, method=:gibbs,
                                   survival=@formula(S ~ x), draws=500, warmup=500, chains=2, rng=StableRNG(14))
-        gt = coeftable(gfit)
+        gt = coeftable(gfit; level=0.99)
         @test only(gt[gt.parameter .== "β: x", :lower]) < 0.6 < only(gt[gt.parameter .== "β: x", :upper])
         @test abs(only(gt[gt.parameter .== "β: (Intercept)", :mean]) - row("β: (Intercept)").mean) < 0.3
     end
