@@ -55,3 +55,20 @@ The capture-recapture likelihood runs forward only to each individual's last sig
 takes the rest from one backward "never seen again" pass per territory, so summing out the
 territory of hundreds of unmarked-at-breeding individuals stays cheap. It agrees with the
 authors' NIMBLE likelihood to rounding error (see the tests).
+
+## Full IPM example: hoopoe
+
+The package also includes the IPMbook hoopoe streams (counts, capture histories
+and productivity) and a teaching model that links them through adult survival
+and annual population growth:
+
+```julia
+using IntegratedPopulationModels, PracticalBayes
+
+data = hoopoe()
+model, sampler = hoopoe_ipm_gibbs(data; K=300)
+chain = sample(model, sampler, 1200; n_adapts=600, discard_initial=600)
+```
+
+`hoopoe_ipm_loglik` exposes the combined component for custom PracticalBayes
+models. See the data README for attribution and licensing.

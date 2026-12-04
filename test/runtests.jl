@@ -1,7 +1,8 @@
 using IntegratedPopulationModels
 using IntegratedPopulationModels: propagate, pullback, emission, nstates, nterritories
 using Test, StableRNGs, ForwardDiff, Statistics, DataFrames
-using Distributions: Categorical, Bernoulli
+using Distributions: Categorical, Bernoulli, Poisson, logpdf
+using PracticalBayes: sample
 using LogExpFunctions: logistic, logit
 using StaticArrays: SVector
 import HiddenMarkovModels as HMMs
@@ -246,6 +247,62 @@ if get(ENV, "IPM_MCMC_TESTS", "false") == "true"
         @test only(gt[gt.parameter .== "β: x", :lower]) < 0.6 < only(gt[gt.parameter .== "β: x", :upper])
         @test abs(only(gt[gt.parameter .== "β: (Intercept)", :mean]) - row("β: (Intercept)").mean) < 0.3
     end
+end
+
+@testset "hoopoe" begin
+    d = hoopoe()
+    @test size(d.histories) == (length(d.age), 16)
+    @test d.years == 2002:2017
+    @test nrow(d.counts) == 16 && nrow(d.productivity_aggregate) == 16
+    @test all(in((0, 1)), d.histories) && all(in((1, 2)), d.age)
+
+    # CJS likelihood against an explicit sum over the year each bird dies
+    function cjs_brute(y, age, φj, φa, p)
+        f = findfirst(==(1), y)
+        f === nothing && return 1.0
+        T, last = length(y), findlast(==(1), y)
+        total = 0.0
+        for death in last:T            # alive through `death`, dead afterwards (T: alive to the end)
+            pr = 1.0
+            for t in f+1:death
+                pr *= (age == 1 && t == f + 1 ? φj : φa) * (y[t] == 1 ? p : 1 - p)
+            end
+            if death < T
+                pr *= 1 - (age == 1 && death == f ? φj : φa)
+            end
+            total += pr
+        end
+        return total
+    end
+    seen = findall(i -> count(==(1), view(d.histories, i, :)) > 1, axes(d.histories, 1))
+    pick = vcat(seen[1:20], 1:20)
+    sub = (; histories=d.histories[pick, :], age=d.age[pick])
+    φj, φa, p = 0.2, 0.55, 0.7
+    @test hoopoe_cmr_loglik(sub; juvenile_survival=φj, adult_survival=φa, detection=p) ≈
+          sum(log(cjs_brute(sub.histories[i, :], sub.age[i], φj, φa, p)) for i in eachindex(pick))
+    @test_throws ArgumentError hoopoe_cmr_loglik(d; juvenile_survival=0.0, adult_survival=0.5, detection=0.5)
+
+    a = d.productivity_aggregate
+    @test hoopoe_productivity_loglik(d; fledglings_nestling=3.0, fledglings_adult=4.0) ≈
+          sum(logpdf.(Poisson.(3.0 .* a.B1), a.J1) .+ logpdf.(Poisson.(4.0 .* a.B2), a.J2))
+    N = d.counts.count .+ 5
+    @test hoopoe_count_loglik(d, N) ≈ sum(logpdf.(Poisson.(N), d.counts.count))
+    @test_throws DimensionMismatch hoopoe_count_loglik(d, N[1:3])
+
+    pars = (; juvenile_survival=0.2, adult_survival=0.5, detection=0.7,
+            fledglings_nestling=3.0, fledglings_adult=4.0)
+    proj = sum(logpdf(Poisson(0.5 * N[t] + 0.1 * (a.J1[t] + a.J2[t])), N[t+1]) for t in 1:15)
+    @test hoopoe_ipm_loglik(d, pars, N; recruitment=0.1) ≈
+          hoopoe_cmr_loglik(d; juvenile_survival=0.2, adult_survival=0.5, detection=0.7) +
+          hoopoe_productivity_loglik(d; fledglings_nestling=3.0, fledglings_adult=4.0) +
+          hoopoe_count_loglik(d, N) + proj
+
+    @test_throws ArgumentError HoopoeAbundance(d, 0)
+    model, sampler = hoopoe_ipm_gibbs(d; K=300)
+    chain = sample(StableRNG(3), model, sampler, 60; n_adapts=30, discard_initial=30, progress=false)
+    φ = vec(chain[:adult_survival])
+    @test all(x -> 0 < x < 1, φ)
+    @test 0.2 < mean(φ) < 0.8
 end
 
 end

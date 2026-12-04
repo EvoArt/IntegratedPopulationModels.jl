@@ -47,7 +47,7 @@ export territory_persistence, dynamic_occupancy_loglik
 export TerritoryData, breeder_survival, territory_loglik, territory_model, territory_gibbs, RecruitmentSites
 export territory_survival, TerritoryFit, coeftable, predict_survival, annual_survival, site_survival,
        colonization, precision_gain
-export peregrines, @formula
+export peregrines, hoopoe, hoopoe_cmr_loglik, hoopoe_productivity_loglik, hoopoe_count_loglik, hoopoe_ipm_loglik, HoopoeAbundance, hoopoe_ipm_model, hoopoe_ipm_gibbs, @formula
 
 include("style.jl")
 include("lifecycle.jl")
@@ -58,5 +58,6 @@ include("gradient.jl")
 include("fit.jl")
 include("show.jl")
 include("datasets.jl")
+include("hoopoe.jl")
 
 end

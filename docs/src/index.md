@@ -32,6 +32,22 @@ fit = territory_survival(data.histories, data.occupancy; data.territory, data.ye
 predict_survival(fit, (eagle_owl=[0, 1], arable_z=[0, 0]))
 ```
 
+## Counts, capture histories and productivity
+
+`hoopoe()` loads the IPMbook data. `hoopoe_ipm_model` and
+`hoopoe_ipm_gibbs` fit the teaching model; `hoopoe_ipm_loglik` and its
+capture-history, productivity and count components can be combined in custom
+models. See [IPMbook](https://github.com/mikemeredith/IPMbook) for the original
+published analyses and data attribution.
+
+```julia
+using IntegratedPopulationModels, PracticalBayes
+
+data = hoopoe()
+model, sampler = hoopoe_ipm_gibbs(data; K=300)
+chain = sample(model, sampler, 1200; n_adapts=600, discard_initial=600)
+```
+
 ## API
 
 ```@autodocs
