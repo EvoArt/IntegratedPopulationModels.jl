@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+The MIT licence above covers the package code. The bundled data sets keep
+their own licences and attribution:
+
+- data/peregrines: CC BY 4.0 (Badia-Boher et al. 2026; see data/peregrines/README.md).
+- data/hoopoe: from the IPMbook R package, GPL-3.0-or-later (Schaub & Kéry 2022;
+  see data/hoopoe/README.md).
